@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum Platform {
+  ios
+  android
+  web
+}
+
+enum NotificationCategory {
+  social
+  content
+  message
+  system
+}
+
+enum DeliveryChannel {
+  push
+  in_app
+}
+
+enum DeliveryStatus {
+  pending
+  sent
+  delivered
+  failed
+  skipped
+}
+
+// ─── Device Tokens ────────────────────────────────────────────────────────────
+
+model DeviceToken {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  token      String
+  platform   Platform
+  deviceId   String?  @map("device_id")
+  appVersion String?  @map("app_version")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  deliveries NotificationDelivery[]
+
+  // One token string per user (re-registering same token refreshes the record)
+  @@unique([userId, token])
+  @@index([userId, isActive])
+  @@map("device_tokens")
+}
+
+// ─── Notification Preferences ─────────────────────────────────────────────────
+
+model NotificationPreference {
+  id     String @id @default(uuid())
+  userId String @unique @map("user_id")
+
+  // Global toggles
+  pushEnabled   Boolean @default(true) @map("push_enabled")
+  inAppEnabled  Boolean @default(true) @map("in_app_enabled")
+
+  // Push per-category
+  pushNewFollower    Boolean @default(true) @map("push_new_follower")
+  pushNewLike        Boolean @default(true) @map("push_new_like")
+  pushNewComment     Boolean @default(true) @map("push_new_comment")
+  pushNewMessage     Boolean @default(true) @map("push_new_message")
+  pushMentions       Boolean @default(true) @map("push_mentions")
+  pushVideoProcessed Boolean @default(true) @map("push_video_processed")
+  pushSystem         Boolean @default(true) @map("push_system")
+
+  // In-app per-category
+  inAppNewFollower Boolean @default(true) @map("in_app_new_follower")
+  inAppNewLike     Boolean @default(true) @map("in_app_new_like")
+  inAppNewComment  Boolean @default(true) @map("in_app_new_comment")
+  inAppMentions    Boolean @default(true) @map("in_app_mentions")
+  inAppSystem      Boolean @default(true) @map("in_app_system")
+
+  // Quiet hours (UTC hour 0-23; null = disabled)
+  quietHoursEnabled Boolean @default(false) @map("quiet_hours_enabled")
+  quietHoursStart   Int?    @map("quiet_hours_start")
+  quietHoursEnd     Int?    @map("quiet_hours_end")
+  timezone          String  @default("UTC")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("notification_preferences")
+}
+
+// ─── Notification Templates ───────────────────────────────────────────────────
+
+model NotificationTemplate {
+  id           String               @id @default(uuid())
+  key          String               @unique
+  title        String               // Handlebars: "{{actorName}} liked your video"
+  body         String               // Handlebars: "\"{{videoTitle}}\" just got a new like"
+  imageUrl     String?              @map("image_url")
+  deepLinkPath String?              @map("deep_link_path") // e.g. "scroller://video/{{videoId}}"
+  category     NotificationCategory
+  isActive     Boolean              @default(true) @map("is_active")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+
+  notifications InAppNotification[]
+
+  @@map("notification_templates")
+}
+
+// ─── In-App Notifications ─────────────────────────────────────────────────────
+
+model InAppNotification {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")    // recipient
+  actorId    String?  @map("actor_id")   // who triggered it (null for system)
+  templateId String?  @map("template_id")
+
+  title    String
+  body     String
+  imageUrl String? @map("image_url")
+  deepLink String? @map("deep_link")
+  data     Json    @default("{}") // arbitrary payload for client routing
+
+  category NotificationCategory
+  isRead   Boolean              @default(false) @map("is_read")
+  readAt   DateTime?            @map("read_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  template   NotificationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  deliveries NotificationDelivery[]
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("in_app_notifications")
+}
+
+// ─── Notification Deliveries ──────────────────────────────────────────────────
+
+model NotificationDelivery {
+  id                   String          @id @default(uuid())
+  inAppNotificationId  String          @map("in_app_notification_id")
+  deviceTokenId        String?         @map("device_token_id")
+
+  channel      DeliveryChannel
+  status       DeliveryStatus  @default(pending)
+
+  fcmMessageId  String? @map("fcm_message_id")
+  errorCode     String? @map("error_code")
+  errorMessage  String? @map("error_message")
+
+  sentAt      DateTime? @map("sent_at")
+  deliveredAt DateTime? @map("delivered_at")
+  failedAt    DateTime? @map("failed_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  notification InAppNotification @relation(fields: [inAppNotificationId], references: [id], onDelete: Cascade)
+  deviceToken  DeviceToken?      @relation(fields: [deviceTokenId], references: [id], onDelete: SetNull)
+
+  @@index([inAppNotificationId])
+  @@index([status, createdAt])
+  @@map("notification_deliveries")
+}
