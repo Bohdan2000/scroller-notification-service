@@ -51,6 +51,18 @@ export class DevicesService {
     return this.toDto(token);
   }
 
+  async deactivateOwned(userId: string, tokenId: string): Promise<void> {
+    const token = await this.prisma.deviceToken.findUnique({ where: { id: tokenId } });
+
+    if (!token) throw new DeviceTokenNotFoundException();
+    if (token.userId !== userId) throw new DeviceTokenOwnershipException();
+
+    await this.prisma.deviceToken.update({
+      where: { id: tokenId },
+      data: { isActive: false },
+    });
+  }
+
   async remove(userId: string, tokenId: string): Promise<void> {
     const token = await this.prisma.deviceToken.findUnique({ where: { id: tokenId } });
 

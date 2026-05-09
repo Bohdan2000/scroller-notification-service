@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -39,6 +40,20 @@ export class DevicesController {
     @Body() dto: RegisterDeviceDto,
   ): Promise<DeviceResponseDto> {
     return this.devicesService.register(userId, dto);
+  }
+
+  @Patch(':id/deactivate')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Deactivate a device token (sign-out)' })
+  @ApiParam({ name: 'id', description: 'Device token ID' })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'NOTIF_002 — not your token' })
+  @ApiResponse({ status: 404, type: ErrorResponseDto, description: 'NOTIF_001 — token not found' })
+  deactivate(
+    @CurrentUser('sub') userId: string,
+    @Param('id') tokenId: string,
+  ): Promise<void> {
+    return this.devicesService.deactivateOwned(userId, tokenId);
   }
 
   @Delete(':id')

@@ -60,7 +60,7 @@ export class FirebaseService implements OnModuleInit {
         },
         android: {
           priority: 'high',
-          notification: { sound: 'default' },
+          notification: { sound: 'default', channelId: 'default' },
         },
       };
 

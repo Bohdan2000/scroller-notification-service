@@ -5,6 +5,7 @@ import { TemplateNotFoundException } from '../common/exceptions/domain.exception
 
 export interface RenderedTemplate {
   templateId: string;
+  category: string;
   title: string;
   body: string;
   imageUrl: string | null;
@@ -32,6 +33,7 @@ export class TemplatesService {
 
     return {
       templateId:  template.id,
+      category:    template.category,
       title:       compile(template.title),
       body:        compile(template.body),
       imageUrl:    template.imageUrl ?? null,

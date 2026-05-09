@@ -1,12 +1,40 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { DeliveryChannel, DeliveryStatus } from '@prisma/client';
+import { DeliveryChannel, DeliveryStatus, InAppNotification, NotificationCategory } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+
+export interface CreateNotificationDto {
+  userId: string;
+  actorId?: string;
+  templateId: string;
+  category: string;
+  title: string;
+  body: string;
+  imageUrl?: string | null;
+  deepLink?: string | null;
+  data: Record<string, string>;
+}
 
 @Injectable()
 export class DeliveryService {
   private readonly logger = new Logger(DeliveryService.name);
 
   constructor(private readonly prisma: PrismaService) {}
+
+  async createNotification(dto: CreateNotificationDto): Promise<InAppNotification> {
+    return this.prisma.inAppNotification.create({
+      data: {
+        userId:     dto.userId,
+        actorId:    dto.actorId ?? null,
+        templateId: dto.templateId,
+        category:   dto.category as NotificationCategory,
+        title:      dto.title,
+        body:       dto.body,
+        imageUrl:   dto.imageUrl ?? null,
+        deepLink:   dto.deepLink ?? null,
+        data:       dto.data,
+      },
+    });
+  }
 
   async logInApp(notificationId: string): Promise<string> {
     const delivery = await this.prisma.notificationDelivery.create({

@@ -6,9 +6,10 @@ import { TemplatesModule } from '../templates/templates.module';
 import { DeliveryModule } from '../delivery/delivery.module';
 import { DevicesModule } from '../devices/devices.module';
 import { PreferencesModule } from '../preferences/preferences.module';
+import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
-  imports: [FirebaseModule, TemplatesModule, DeliveryModule, DevicesModule, PreferencesModule],
+  imports: [FirebaseModule, TemplatesModule, DeliveryModule, DevicesModule, PreferencesModule, PrismaModule],
   controllers: [NotificationsController],
   providers: [NotificationsService],
   exports: [NotificationsService],
