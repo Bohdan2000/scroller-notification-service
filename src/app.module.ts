@@ -15,6 +15,7 @@ import { DevicesModule } from './devices/devices.module';
 import { PreferencesModule } from './preferences/preferences.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { EventsModule } from './events/events.module';
+import { HealthModule } from './health/health.module';
 
 // ─── JWT Strategy (inline — mirrors other services) ──────────────────────────
 
@@ -56,6 +57,7 @@ class JwtAccessStrategy extends PassportStrategy(Strategy, 'jwt-access') {
     PreferencesModule,
     NotificationsModule,
     EventsModule,
+    HealthModule,
   ],
   providers: [JwtAccessStrategy],
 })
