@@ -15,7 +15,7 @@
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
-    "prisma:seed": "ts-node prisma/seed.ts"
+    "prisma:seed": "node prisma/seed.js"
   },
   "dependencies": {
     "@nestjs/common": "^10.3.0",
@@ -57,7 +57,7 @@
     "typescript": "^5.4.2"
   },
   "prisma": {
-    "seed": "ts-node prisma/seed.ts"
+    "seed": "node prisma/seed.js"
   },
   "jest": {
     "moduleFileExtensions": ["js", "json", "ts"],
